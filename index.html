@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5f5f7" />
+  <meta name="description" content="微软 Edge TTS 代理服务 —— OpenAI 兼容接口，89 个中英文音色，支持流式播放。" />
+  <title>Edge TTS · 微软语音合成</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎙️</text></svg>" />
+</head>
+
+<body>
+  <div class="page">
+    <header class="masthead">
+      <h1>Edge TTS</h1>
+      <p class="subtitle">微软 Edge 语音合成 · OpenAI 兼容接口 · <span id="voice-total">89</span> 个中英文音色</p>
+    </header>
+
+    <main class="panel">
+      <div class="workspace">
+        <!-- 左栏：文本 -->
+        <section class="field column-main">
+          <div class="field-head">
+            <label class="field-label" for="text">文本</label>
+            <div class="pause-control">
+              <input id="pause" class="pause-input" type="number" min="0.1" max="60" step="0.1" value="1"
+                aria-label="停顿时长（秒）" />
+              <button id="insert-pause" class="btn btn-quiet" type="button">插入停顿</button>
+            </div>
+          </div>
+          <textarea id="text" class="textarea" rows="5" placeholder="输入要合成的文本…" spellcheck="false"></textarea>
+          <div class="field-foot">
+            <span id="char-count" class="muted">0 / 2000</span>
+            <button id="clear" class="link-btn" type="button">清空</button>
+          </div>
+        </section>
+
+        <!-- 右栏：设置 -->
+        <div class="column-side">
+          <section class="field">
+            <span class="field-label">音色</span>
+            <button id="voice-trigger" class="voice-trigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span class="voice-trigger-text">
+                <span id="voice-label" class="voice-trigger-label">加载中…</span>
+                <span id="voice-meta" class="voice-trigger-meta muted"></span>
+              </span>
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </button>
+          </section>
+
+          <div class="pair">
+            <section class="field">
+              <label class="field-label" for="speed">语速 <span id="speed-value" class="value">1.00×</span></label>
+              <input id="speed" class="range" type="range" min="0.25" max="2" step="0.05" value="1" />
+            </section>
+
+            <section class="field">
+              <label class="field-label" for="pitch">音调 <span id="pitch-value" class="value">1.00×</span></label>
+              <input id="pitch" class="range" type="range" min="0.5" max="1.5" step="0.05" value="1" />
+            </section>
+          </div>
+
+          <section class="accordion" id="cleaning">
+            <h2 class="accordion-heading">
+              <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="cleaning-panel">
+                <span>文本清理</span>
+                <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </svg>
+              </button>
+            </h2>
+            <div class="accordion-panel" id="cleaning-panel" role="region">
+              <div class="accordion-inner">
+                <div class="checks">
+                  <label class="check"><input type="checkbox" id="clean-markdown" checked /><span>移除 Markdown</span></label>
+                  <label class="check"><input type="checkbox" id="clean-emoji" checked /><span>移除 Emoji</span></label>
+                  <label class="check"><input type="checkbox" id="clean-urls" checked /><span>移除 URL</span></label>
+                  <label class="check"><input type="checkbox" id="clean-breaks" checked /><span>折叠空白与换行</span></label>
+                  <label class="check"><input type="checkbox" id="clean-citations" /><span>移除引用标记 [1]</span></label>
+                </div>
+                <div class="field field-tight">
+                  <label class="field-label" for="clean-keywords">自定义移除关键词<span class="muted">（逗号分隔）</span></label>
+                  <input id="clean-keywords" class="input" type="text" placeholder="例如：ABC, XYZ" />
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- 操作区：横跨两栏 -->
+      <div class="actions">
+        <button id="generate" class="btn btn-primary" type="button">生成语音</button>
+        <button id="generate-stream" class="btn btn-secondary" type="button">流式播放</button>
+      </div>
+
+      <!-- 播放器 -->
+      <section id="player" class="player" hidden aria-label="播放器">
+        <button id="play-toggle" class="play-btn" type="button" aria-label="播放">
+          <svg class="icon-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor" /></svg>
+          <svg class="icon-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" /></svg>
+        </button>
+        <div class="player-track">
+          <div id="progress" class="progress" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div id="progress-fill" class="progress-fill"></div>
+            <div id="progress-knob" class="progress-knob"></div>
+          </div>
+          <div class="player-times">
+            <span id="time-current">0:00</span>
+            <span id="time-total">0:00</span>
+          </div>
+        </div>
+        <button id="download" class="icon-btn" type="button" aria-label="下载音频">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+      </section>
+
+      <audio id="audio" preload="metadata"></audio>
+    </main>
+
+    <div class="extras">
+      <!-- 高级：API 配置 -->
+      <details class="disclosure">
+        <summary>API 配置<span class="muted">（一般不用改）</span></summary>
+        <div class="disclosure-body">
+          <div class="field field-tight">
+            <label class="field-label" for="base-url">API Base URL</label>
+            <input id="base-url" class="input" type="text" placeholder="留空表示当前站点" />
+          </div>
+          <div class="field field-tight">
+            <label class="field-label" for="api-key">API Key<span class="muted">（留空走匿名档，2000 字上限）</span></label>
+            <input id="api-key" class="input" type="password" placeholder="填写后解除字数限制" />
+          </div>
+        </div>
+      </details>
+
+      <!-- 如何调用 -->
+      <details class="disclosure">
+        <summary>如何调用这个接口</summary>
+        <div class="disclosure-body">
+          <p class="prose">
+            接口兼容 OpenAI 的 <code>/v1/audio/speech</code>。网页用的是免密钥的匿名档（单次 2000 字）；
+            带上 API Key 可以用完整档（10000 字、可调并发与分块）。
+          </p>
+          <pre class="code"><code>curl --location 'https://你的域名/api/v1/audio/speech' \
+  --header 'Authorization: Bearer 你的密钥' \
+  --header 'Content-Type: application/json' \
+  --data '{"input":"你好，世界","voice":"zh-CN-XiaoxiaoNeural"}' \
+  --output speech.mp3</code></pre>
+          <p class="prose">音色清单：<code>GET /api/v1/voices</code>（免密钥）。也可以直接用 OpenAI 音色名：
+            <code>alloy</code> / <code>echo</code> / <code>fable</code> / <code>nova</code> / <code>onyx</code> /
+            <code>shimmer</code>。</p>
+        </div>
+      </details>
+    </div>
+
+    <footer class="footer">
+      <span>由 <a href="https://github.com/Rain48698" target="_blank" rel="noopener noreferrer">Rain</a> 提供 · 部署于 EdgeOne Pages</span>
+    </footer>
+  </div>
+
+  <!-- 状态提示：浮层，不占布局高度，避免出现/消失时顶动整页 -->
+  <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+
+  <!-- 音色选择面板（桌面为锚定弹层，移动端为底部抽屉） -->
+  <div id="voice-overlay" class="overlay" hidden>
+    <div class="overlay-scrim" data-close></div>
+    <div id="voice-sheet" class="sheet" role="dialog" aria-modal="true" aria-label="选择音色">
+      <div class="sheet-head">
+        <div class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M16.5 16.5L21 21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input id="voice-search" type="search" placeholder="搜索音色、语言或性格…" autocomplete="off" />
+        </div>
+        <button id="voice-close" class="icon-btn" type="button" aria-label="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-filters">
+        <div class="segmented" id="filter-lang" role="radiogroup" aria-label="按语言筛选">
+          <span class="seg-indicator" aria-hidden="true"></span>
+          <button class="seg" type="button" role="radio" data-value="all" aria-checked="true" tabindex="0">全部</button>
+          <button class="seg" type="button" role="radio" data-value="zh" aria-checked="false" tabindex="-1">中文</button>
+          <button class="seg" type="button" role="radio" data-value="en" aria-checked="false" tabindex="-1">英文</button>
+        </div>
+        <div class="segmented" id="filter-gender" role="radiogroup" aria-label="按性别筛选">
+          <span class="seg-indicator" aria-hidden="true"></span>
+          <button class="seg" type="button" role="radio" data-value="all" aria-checked="true" tabindex="0">全部</button>
+          <button class="seg" type="button" role="radio" data-value="male" aria-checked="false" tabindex="-1">男声</button>
+          <button class="seg" type="button" role="radio" data-value="female" aria-checked="false" tabindex="-1">女声</button>
+        </div>
+      </div>
+      <div id="voice-list" class="voice-list" role="listbox" aria-label="音色列表"></div>
+      <p id="voice-empty" class="voice-empty" hidden>没有匹配的音色</p>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,5 @@
+.edgeone
+DEV.md
+
+# 本地 agent 工作目录（计划文件等），不要提交
+.zcode/
