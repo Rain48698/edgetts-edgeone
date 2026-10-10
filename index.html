@@ -148,17 +148,66 @@
         <summary>如何调用这个接口</summary>
         <div class="disclosure-body">
           <p class="prose">
-            接口兼容 OpenAI 的 <code>/v1/audio/speech</code>。网页用的是免密钥的匿名档（单次 2000 字）；
-            带上 API Key 可以用完整档（10000 字、可调并发与分块）。
+            兼容 OpenAI 的 <code>/v1/audio/speech</code>，直接返回 MP3。不带密钥是匿名档（单次 2000 字），
+            带 API Key 是完整档（10000 字，可调并发与分块）。下面三段都能一键复制。
           </p>
-          <pre class="code"><code>curl --location 'https://你的域名/api/v1/audio/speech' \
-  --header 'Authorization: Bearer 你的密钥' \
-  --header 'Content-Type: application/json' \
-  --data '{"input":"你好，世界","voice":"zh-CN-XiaoxiaoNeural"}' \
+
+          <div class="code-block">
+            <div class="code-bar">
+              <span class="code-label">接口速览 · 可整段粘给 AI</span>
+              <button class="copy-btn" type="button" data-copy>复制</button>
+            </div>
+            <pre class="code"><code>POST https://edgetts.060908.xyz/api/v1/audio/speech
+Content-Type: application/json
+Authorization: Bearer &lt;密钥&gt;   可选，省略即匿名档（单次 2000 字）
+
+请求体（JSON）
+  input    必需，要朗读的文本
+  voice    音色名，默认 zh-CN-XiaoxiaoNeural
+           云希 = zh-CN-YunxiNeural
+  speed    语速 0.25–2.0，默认 1.0
+  pitch    音调 0.5–1.5，默认 1.0
+  style    语音风格，可选，仅部分音色支持
+  stream   默认 false；true 为边合成边返回
+
+示例
+  {"input":"你好，我是云希。","voice":"zh-CN-YunxiNeural"}
+
+返回
+  200  audio/mpeg（MP3 音频）
+  4xx  {"error":{"message":"...","type":"...","code":"..."}}
+
+音色目录（免密钥，89 个中英文音色）
+  GET https://edgetts.060908.xyz/api/v1/voices</code></pre>
+          </div>
+
+          <div class="code-block">
+            <div class="code-bar">
+              <span class="code-label">命令行 · curl</span>
+              <button class="copy-btn" type="button" data-copy>复制</button>
+            </div>
+            <pre class="code"><code>curl https://edgetts.060908.xyz/api/v1/audio/speech \
+  -H 'Authorization: Bearer 你的密钥' \
+  -H 'Content-Type: application/json' \
+  -d '{"input":"你好，我是云希。","voice":"zh-CN-YunxiNeural"}' \
   --output speech.mp3</code></pre>
-          <p class="prose">音色清单：<code>GET /api/v1/voices</code>（免密钥）。也可以直接用 OpenAI 音色名：
-            <code>alloy</code> / <code>echo</code> / <code>fable</code> / <code>nova</code> / <code>onyx</code> /
-            <code>shimmer</code>。</p>
+          </div>
+
+          <div class="code-block">
+            <div class="code-bar">
+              <span class="code-label">网页 · JavaScript</span>
+              <button class="copy-btn" type="button" data-copy>复制</button>
+            </div>
+            <pre class="code"><code>const response = await fetch('https://edgetts.060908.xyz/api/v1/audio/speech', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    input: '你好，我是云希。',
+    voice: 'zh-CN-YunxiNeural',
+  }),
+});
+new Audio(URL.createObjectURL(await response.blob())).play();</code></pre>
+          </div>
         </div>
       </details>
     </div>

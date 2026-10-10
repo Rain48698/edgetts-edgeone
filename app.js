@@ -796,6 +796,61 @@ function setAccordion(open) {
   el.cleaning.querySelector('.accordion-trigger').setAttribute('aria-expanded', String(open));
 }
 
+// ================================================================ 复制代码块
+
+/** 复制到剪贴板：非 HTTPS 或权限被拒时退回 execCommand */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (err) {
+    /* 走下面的兜底 */
+  }
+
+  const scratch = document.createElement('textarea');
+  scratch.value = text;
+  scratch.setAttribute('readonly', '');
+  scratch.style.position = 'fixed';
+  scratch.style.top = '-9999px';
+  document.body.appendChild(scratch);
+  scratch.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch (err) {
+    ok = false;
+  }
+  scratch.remove();
+  return ok;
+}
+
+let copyTimer = 0;
+let copyLabelButton = null;
+
+function resetCopyLabel() {
+  if (!copyLabelButton) return;
+  copyLabelButton.textContent = '复制';
+  delete copyLabelButton.dataset.copied;
+  copyLabelButton = null;
+}
+
+async function copyBlock(button) {
+  const text = button.closest('.code-block')?.querySelector('code')?.textContent || '';
+  if (!text) return;
+
+  const ok = await copyText(text);
+
+  // 共用一个计时器，先收掉上一个按钮的反馈，否则它永远停在「已复制」
+  clearTimeout(copyTimer);
+  resetCopyLabel();
+  copyLabelButton = button;
+  button.textContent = ok ? '已复制' : '复制失败';
+  if (ok) button.dataset.copied = 'true';
+  else delete button.dataset.copied;
+
+  copyTimer = setTimeout(resetCopyLabel, 1600);
+}
+
 // ================================================================ 事件绑定
 
 function bindEvents() {
@@ -880,6 +935,11 @@ function bindEvents() {
       event.preventDefault();
       selectVoice(items[index].dataset.voice);
     }
+  });
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-copy]');
+    if (button) copyBlock(button);
   });
 
   document.addEventListener('keydown', (event) => {
