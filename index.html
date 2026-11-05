@@ -55,8 +55,8 @@
 
           <div class="pair">
             <section class="field">
-              <label class="field-label" for="speed">语速 <span id="speed-value" class="value">1.00×</span></label>
-              <input id="speed" class="range" type="range" min="0.25" max="2" step="0.05" value="1" />
+              <label class="field-label" for="speed">语速 <span id="speed-value" class="value">1.20×</span></label>
+              <input id="speed" class="range" type="range" min="0.25" max="2" step="0.01" value="1.2" />
             </section>
 
             <section class="field">
@@ -165,7 +165,7 @@ Authorization: Bearer &lt;密钥&gt;   可选，省略即匿名档（单次 2000
   input    必需，要朗读的文本
   voice    音色名，默认 zh-CN-XiaoxiaoNeural
            云希 = zh-CN-YunxiNeural
-  speed    语速 0.25–2.0，默认 1.0
+  speed    语速 0.25–2.0，默认 1.2，按倍数线性生效
   pitch    音调 0.5–1.5，默认 1.0
   style    语音风格，可选，仅部分音色支持
   stream   默认 false；true 为边合成边返回

@@ -86,13 +86,17 @@ node scripts/smoke-test.mjs https://你的域名 你的密钥
 | `input` | string | **必需** | 要合成的文本 |
 | `voice` | string | `zh-CN-XiaoxiaoNeural` | 微软音色名，或 OpenAI 音色名 |
 | `model` | string | `tts-1` | 也可以写成 `tts-1-alloy` 这种形式来指定音色 |
-| `speed` | number | `1.0` | 语速，0.25–2.0，越界返回 400 |
+| `speed` | number | `1.2` | 语速，0.25–2.0，越界返回 400。按倍数线性换算成 SSML 的 `rate`，不做分档 |
 | `pitch` | number | `1.0` | 音调，0.5–1.5，越界返回 400 |
 | `style` | string | 无 | 语音风格（如 `newscast`）。**不传就不加风格包装**，因为不是所有音色都支持 |
 | `stream` | boolean | `false` | 是否流式返回 |
 | `concurrency` | number | `6` | 并发合成数，1–8（仅完整档可调） |
 | `chunk_size` | number | `300` | 分块字符数，100–1000（仅完整档可调） |
 | `cleaning_options` | object | 见下 | 文本清理开关 |
+
+> `speed` 是线性倍率，直接换算成 `rate = (speed − 1) × 100%`，精度 0.1%
+> （`speed: 1.235` → `rate="23.5%"`）。没有分段映射，也没有取整成 1%/5% 一档的台阶；
+> 网页滑块同样按 0.01 步进。
 
 `cleaning_options` 默认值：
 

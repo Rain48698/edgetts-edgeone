@@ -18,6 +18,8 @@
 // =================================================================================
 
 const DEFAULT_VOICE = "zh-CN-XiaoxiaoNeural";
+/** 默认语速。1.2 换算成微软 rate 就是 +20%，比 1.0 更接近日常说话的节奏。 */
+const DEFAULT_SPEED = 1.2;
 
 /** OpenAI 音色名 → 微软音色名。必须与 api/v1/voices.js、api/v1/models.js 保持一致。
  *  导出只是为了 scripts/check-consistency.mjs 能在本地断言三处相同。 */
@@ -235,7 +237,7 @@ function parseParams(body, limits) {
   const voice = resolveVoice(body.voice, model);
   if (voice.error) return fail(voice.error);
 
-  const speed = body.speed === undefined ? 1.0 : Number(body.speed);
+  const speed = body.speed === undefined ? DEFAULT_SPEED : Number(body.speed);
   if (!Number.isFinite(speed) || speed < 0.25 || speed > 2.0) {
     return fail("'speed' 必须是 0.25 到 2.0 之间的数字");
   }
@@ -267,8 +269,8 @@ function parseParams(body, limits) {
       voice: voice.short,
       speed,
       pitch,
-      // SSML 用的是相对百分比：语速 1.0 → "0%"，1.5 → "50%"
-      rate: String(Math.round((speed - 1) * 100)),
+      // SSML 用的是相对百分比：语速 1.0 → "0%"，1.2 → "20%"
+      rate: speedToRatePercent(speed),
       pitchPercent: String(Math.round((pitch - 1) * 100)),
       style,
       stream: body.stream === true,
@@ -277,6 +279,16 @@ function parseParams(body, limits) {
       cleaningOptions: normalizeCleaningOptions(body.cleaning_options),
     },
   };
+}
+
+/**
+ * 语速倍数 → SSML prosody 的 rate 百分比。
+ * OpenAI 的 speed 本来就是线性倍率，这里直接 (speed - 1) × 100 换算，不做分档、不查表。
+ * 上游接受小数百分比（实测 rate="12.34%" 正常），所以保留到 0.1%，比取整成 1% 一档更贴近调用方的取值。
+ * 带 export 是为了让 scripts/smoke-test.mjs 能断言映射是线性的。
+ */
+export function speedToRatePercent(speed) {
+  return String(Math.round((speed - 1) * 1000) / 10);
 }
 
 /**

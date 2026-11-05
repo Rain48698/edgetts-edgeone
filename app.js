@@ -11,6 +11,11 @@
 // ================================================================ 状态
 
 const STORAGE_KEY = 'tts.form.v3';
+/**
+ * 已保存表单的版本号。默认值变化时 +1，让旧存档里那个值不再沿用
+ * （v2：语速默认值从 1.0 改成 1.2，老访客存的 1.0 要让位给新默认）。
+ */
+const SETTINGS_VERSION = 2;
 
 const state = {
   voices: [],
@@ -109,7 +114,7 @@ function loadForm() {
   }
 
   if (typeof saved.text === 'string') el.text.value = saved.text;
-  if (Number.isFinite(saved.speed)) el.speed.value = String(saved.speed);
+  if (saved.settingsVersion === SETTINGS_VERSION && Number.isFinite(saved.speed)) el.speed.value = String(saved.speed);
   if (Number.isFinite(saved.pitch)) el.pitch.value = String(saved.pitch);
   if (Number.isFinite(saved.pause)) el.pause.value = String(saved.pause);
   if (typeof saved.baseUrl === 'string') el.baseUrl.value = saved.baseUrl;
@@ -133,6 +138,7 @@ function saveForm() {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
+        settingsVersion: SETTINGS_VERSION,
         text: el.text.value,
         speed: Number(el.speed.value),
         pitch: Number(el.pitch.value),

@@ -89,6 +89,14 @@ const ssmlBreak = speech.buildSsml(speech.protectBreakTags('x<break time="2s"/>y
 });
 check("break 标签在 SSML 里保持未转义", ssmlBreak.includes('<break time="2s"/>'));
 
+console.log("\n语速映射（speed 是线性倍率，不能分档）：");
+check("1.0 → 0%", speech.speedToRatePercent(1) === "0", speech.speedToRatePercent(1));
+check("1.2 → 20%", speech.speedToRatePercent(1.2) === "20", speech.speedToRatePercent(1.2));
+check("1.05 → 5%", speech.speedToRatePercent(1.05) === "5", speech.speedToRatePercent(1.05));
+check("1.235 → 23.5%（0.1% 精度）", speech.speedToRatePercent(1.235) === "23.5", speech.speedToRatePercent(1.235));
+check("0.25 → -75%", speech.speedToRatePercent(0.25) === "-75", speech.speedToRatePercent(0.25));
+check("2.0 → 100%", speech.speedToRatePercent(2) === "100", speech.speedToRatePercent(2));
+
 // ---------------------------------------------------------------- HTTP 接口
 
 async function request(path, { method = "GET", key, body } = {}) {
